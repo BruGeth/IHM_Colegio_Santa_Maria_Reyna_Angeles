@@ -3,6 +3,15 @@
 Portal web público e intranet académica del Colegio Santa María Reyna de los Ángeles (La Perla, Callao).
 Desarrollado en **React + Vite + TypeScript**, preparado para despliegue en **Vercel**, persistencia en **Supabase** e incorporando las mejoras de accesibilidad inclusiva del **APF3 (WCAG 2.1 nivel AA)**.
 
+## Proyecto final v4.0
+
+- Desde **Primaria**, abrir **Iniciar consulta guiada**. La guía tiene tres pasos, validación junto al campo y recuperación por teclado o tacto.
+- **Formulario completo** ofrece el mismo trámite y conserva los datos al cambiar de formato. Las dos rutas permiten editar antes de confirmar y reutilizan el mismo código si se reintenta la misma solicitud.
+- La [declaración de accesibilidad y privacidad](/accesibilidad) documenta el alcance parcial y ofrece un enlace para reportar barreras.
+- El [material de sustentación](entrega%20final/) incluye el PDF, el PowerPoint y los anexos. Sus capturas y métricas técnicas originales corresponden al piloto Python/SQLite. Esta integración lleva la misma interacción a la aplicación React y al servicio de persistencia de este repositorio.
+
+Para verificar el despliegue, abrir `/contacto?motivo=Primaria&modo=guiado` en una ventana privada, cambiar al formulario completo, volver a la guía y confirmar una consulta ficticia. La confirmación indica si el comprobante se guardó en el piloto de Supabase o en el navegador.
+
 ---
 
 ## ♿ Mejoras de Accesibilidad del APF3 (WCAG 2.1 AA)
