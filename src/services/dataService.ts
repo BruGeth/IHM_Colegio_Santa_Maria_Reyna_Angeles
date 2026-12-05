@@ -230,7 +230,7 @@ export async function fetchState(): Promise<AppState> {
       const { data: students = [] } = await studentsQuery;
 
       // Fetch courses
-      let coursesQuery = supabase.from('courses').select('*');
+      let coursesQuery = supabase.from('courses').select('*').order('id');
       if (!isAdmin && classroom) {
         coursesQuery = coursesQuery.eq('classroom', classroom);
       }
@@ -526,14 +526,22 @@ export async function saveStudent(data: {
         student: id,
         password: data.password,
       };
-      await supabase.from('users').insert(newUser);
+      const { error: userError } = await supabase.from('users').insert(newUser);
+      if (userError) throw new Error(userError.message);
     } else if (data.id) {
-      await supabase.from('users').update({ name }).eq('student', id);
+      const { error: updateErr } = await supabase
+        .from('users')
+        .update({ name })
+        .eq('student', id);
+      if (updateErr) throw new Error(updateErr.message);
     }
   } else {
     const students = getLocal<Student[]>(STORAGE_KEYS.STUDENTS, initialStudents);
-    const filtered = students.filter((s) => s.id !== id);
-    setLocal(STORAGE_KEYS.STUDENTS, [...filtered, studentItem]);
+    const exists = students.some((s) => s.id === id);
+    const updatedStudents = exists
+      ? students.map((s) => (s.id === id ? studentItem : s))
+      : [...students, studentItem];
+    setLocal(STORAGE_KEYS.STUDENTS, updatedStudents);
 
     const users = getLocal<User[]>(STORAGE_KEYS.USERS, initialUsers);
     if (!data.id && data.username && data.password) {
@@ -566,6 +574,7 @@ export async function saveCourse(data: {
   name: string;
   teacher: string;
   classroom: string;
+  color?: string;
 }): Promise<void> {
   const user = getCurrentUser();
   if (!user || user.role !== 'admin') throw new Error('No autorizado.');
@@ -579,15 +588,28 @@ export async function saveCourse(data: {
     throw new Error('Completa los datos del curso con al menos 3 caracteres.');
   }
 
-  const courseItem: Course = { id, name, teacher, classroom, color: 'blue' };
-
+  let courseColor = data.color || 'blue';
   if (isSupabaseConfigured && supabase) {
+    if (data.id && !data.color) {
+      const { data: existing } = await supabase
+        .from('courses')
+        .select('color')
+        .eq('id', data.id)
+        .single();
+      if (existing?.color) courseColor = existing.color;
+    }
+    const courseItem: Course = { id, name, teacher, classroom, color: courseColor };
     const { error } = await supabase.from('courses').upsert(courseItem, { onConflict: 'id' });
     if (error) throw new Error(error.message);
   } else {
     const list = getLocal<Course[]>(STORAGE_KEYS.COURSES, initialCourses);
-    const filtered = list.filter((c) => c.id !== id);
-    setLocal(STORAGE_KEYS.COURSES, [...filtered, courseItem]);
+    const existing = list.find((c) => c.id === id);
+    if (!data.color && existing?.color) courseColor = existing.color;
+    const courseItem: Course = { id, name, teacher, classroom, color: courseColor };
+    const updated = existing
+      ? list.map((c) => (c.id === id ? courseItem : c))
+      : [...list, courseItem];
+    setLocal(STORAGE_KEYS.COURSES, updated);
   }
 
   await addAudit(user.username, 'Curso guardado', id);

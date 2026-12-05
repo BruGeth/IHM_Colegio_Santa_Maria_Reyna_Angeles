@@ -2,6 +2,7 @@ import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { ScrollToTop } from './components/ScrollToTop';
 import { PortalLayout } from './components/PortalLayout';
+import { ReadingPreferences } from './components/ReadingPreferences';
 import { Inicio } from './pages/Inicio';
 import { Institucion } from './pages/Institucion';
 import { Nivel } from './pages/Nivel';
@@ -33,6 +34,7 @@ export const App: React.FC = () => {
         {/* INTRANET */}
         <Route path="/intranet" element={<IntranetLayout />} />
       </Routes>
+      <ReadingPreferences />
     </BrowserRouter>
   );
 };

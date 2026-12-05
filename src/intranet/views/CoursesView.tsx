@@ -58,6 +58,7 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
         name,
         teacher,
         classroom,
+        color: selectedCourse?.color,
       });
       setIsModalOpen(false);
       onToast(selectedCourse ? 'Curso guardado.' : 'Nuevo curso registrado.');
@@ -118,7 +119,9 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
               <h2>{c.name}</h2>
               <p>Docente: {c.teacher}</p>
               <div className="courseFooter">
-                <span className="chip">{taskCount} actividades</span>
+                <span className="chip">
+                  {taskCount} {taskCount === 1 ? 'actividad' : 'actividades'}
+                </span>
                 <button
                   type="button"
                   className="textbtn"

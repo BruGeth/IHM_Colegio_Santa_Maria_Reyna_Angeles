@@ -20,9 +20,9 @@ export const Modal: React.FC<ModalProps> = ({
 
   useEffect(() => {
     const dialog = dialogRef.current;
-    if (!dialog) return;
 
     if (isOpen) {
+      if (!dialog) return;
       previousActiveElement.current = document.activeElement as HTMLElement;
       if (!dialog.open) {
         dialog.showModal();
@@ -31,10 +31,11 @@ export const Modal: React.FC<ModalProps> = ({
         dialog.querySelector<HTMLElement>('button, [tabindex="0"]')?.focus();
       }, 50);
     } else {
-      if (dialog.open) {
+      if (dialog?.open) {
         dialog.close();
       }
       previousActiveElement.current?.focus();
+      previousActiveElement.current = null;
     }
   }, [isOpen]);
 
@@ -83,7 +84,7 @@ export const Modal: React.FC<ModalProps> = ({
       ref={dialogRef}
       className={className}
       onClick={handleBackdropClick}
-      aria-labelledby={title ? 'modalTitle' : undefined}
+      aria-label={title || undefined}
     >
       <button
         type="button"
