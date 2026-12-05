@@ -48,6 +48,12 @@ export const Nivel: React.FC<NivelProps> = ({ levelKey }) => {
               >
                 Consultar por {level.name} →
               </Link>
+              <Link
+                to={`/contacto?motivo=${encodeURIComponent(level.name)}&modo=guiado`}
+                className="guided-contact-link"
+              >
+                Iniciar consulta guiada
+              </Link>
               <Link to={`/galeria?nivel=${levelKey}`} className="inlineLink">
                 Vida escolar ↗
               </Link>

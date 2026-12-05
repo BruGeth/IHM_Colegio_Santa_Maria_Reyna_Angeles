@@ -1,147 +1,248 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { createContact } from '../services/dataService';
+import { isSupabaseConfigured } from '../lib/supabase';
+import { createContact, newContactReference } from '../services/dataService';
+
+const topics = ['Inicial', 'Primaria', 'Secundaria', 'Información institucional', 'Otro'];
+const emptyForm = { name: '', email: '', phone: '', topic: '', message: '', consent: false };
+type Form = typeof emptyForm;
+type Field = keyof Form;
+type Errors = Partial<Record<Field, string>>;
+
+const steps: { title: string; fields: Field[] }[] = [
+  { title: 'Elige el motivo', fields: ['topic'] },
+  { title: 'Escribe tu consulta', fields: ['message'] },
+  { title: 'Añade tus datos de contacto', fields: ['name', 'email', 'phone', 'consent'] },
+];
+const standardOrder: Field[] = ['name', 'email', 'phone', 'topic', 'message', 'consent'];
+const fieldIds: Record<Field, string> = { name: 'name', email: 'email', phone: 'phone', topic: 'topic', message: 'message', consent: 'terms' };
+
+function validate(form: Form): Errors {
+  const errors: Errors = {};
+  if (form.name.trim().length < 3) errors.name = 'Nombre: escribe al menos 3 caracteres.';
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
+    errors.email = 'Correo: usa un formato como familia@example.com.';
+  }
+  if (form.phone.trim() && !/^[0-9 +()\-]{6,14}$/.test(form.phone.trim())) {
+    errors.phone = 'Teléfono: usa entre 6 y 14 caracteres, solo números y signos de teléfono.';
+  }
+  if (!topics.includes(form.topic)) errors.topic = 'Motivo: selecciona una opción de la lista.';
+  const length = form.message.trim().length;
+  if (length < 12 || length > 1000) errors.message = 'Consulta: escribe entre 12 y 1000 caracteres.';
+  if (!form.consent) errors.consent = 'Confirma que utilizarás datos ficticios en el piloto.';
+  return errors;
+}
 
 export const Contacto: React.FC = () => {
   const [searchParams] = useSearchParams();
-  const motivoParam = searchParams.get('motivo') || '';
-
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [phone, setPhone] = useState('');
-  const [topic, setTopic] = useState('');
-  const [message, setMessage] = useState('');
-  const [consent, setConsent] = useState(false);
-
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  const topicParam = searchParams.get('motivo') || '';
+  const modeParam = searchParams.get('modo');
+  const [form, setForm] = useState({ ...emptyForm, topic: topics.includes(topicParam) ? topicParam : '' });
+  const [guided, setGuided] = useState(modeParam === 'guiado');
+  const [step, setStep] = useState(0);
+  const [errors, setErrors] = useState<Errors>({});
+  const [savedId, setSavedId] = useState('');
+  const [serverError, setServerError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [showReviewDialog, setShowReviewDialog] = useState(false);
-  const [successResult, setSuccessResult] = useState<{ id: string } | null>(null);
-  const [serverError, setServerError] = useState<string | null>(null);
-
-  const reviewBtnRef = useRef<HTMLButtonElement>(null);
-  const editBtnRef = useRef<HTMLButtonElement>(null);
-  const submitBtnRef = useRef<HTMLButtonElement>(null);
+  const h1Ref = useRef<HTMLHeadingElement>(null);
   const summaryRef = useRef<HTMLDivElement>(null);
+  const stepRef = useRef<HTMLHeadingElement>(null);
+  const introRef = useRef<HTMLParagraphElement>(null);
+  const reviewRef = useRef<HTMLDialogElement>(null);
+  const editRef = useRef<HTMLButtonElement>(null);
+  const confirmRef = useRef<HTMLButtonElement>(null);
+  const resultRef = useRef<HTMLDivElement>(null);
+  const swipe = useRef<{ id: number; x: number; y: number }>();
+  const attempt = useRef<{ snapshot: string; id: string }>();
+  const inFlight = useRef(false);
+  const focusOnChange = useRef(false);
+
+  const currentStep = steps[step];
+  const lastStep = step === steps.length - 1;
+  const visibleFields = guided ? currentStep.fields : standardOrder;
+  const errorEntries = visibleFields.flatMap(field => errors[field] ? [[fieldIds[field], errors[field]]] : []);
 
   useEffect(() => {
     document.title = 'Contacto | Santa María';
-    const h1 = document.querySelector('h1');
-    if (h1) {
-      h1.tabIndex = -1;
-      h1.focus();
-    }
+    h1Ref.current?.focus();
   }, []);
 
   useEffect(() => {
-    if (
-      motivoParam &&
-      [
-        'Inicial',
-        'Primaria',
-        'Secundaria',
-        'Información institucional',
-        'Otro',
-      ].includes(motivoParam)
-    ) {
-      setTopic(motivoParam);
-    }
-  }, [motivoParam]);
+    if (topics.includes(topicParam)) setForm(previous => ({ ...previous, topic: topicParam }));
+  }, [topicParam]);
 
-  const validate = (): boolean => {
-    const errs: Record<string, string> = {};
+  useEffect(() => {
+    setGuided(modeParam === 'guiado');
+  }, [modeParam]);
 
-    if (name.trim().length < 3) {
-      errs.name = 'Nombre: escribe al menos 3 caracteres.';
-    }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      errs.email = 'Correo: usa un formato como familia@example.com.';
-    }
-    if (phone.trim() && !/^[0-9 +()\-]{6,14}$/.test(phone.trim())) {
-      errs.phone = 'Teléfono: usa entre 6 y 14 caracteres, solo números y signos de teléfono.';
-    }
-    if (!topic) {
-      errs.topic = 'Motivo: selecciona una opción de la lista.';
-    }
-    if (message.trim().length < 12 || message.trim().length > 1000) {
-      errs.message = 'Consulta: escribe entre 12 y 1000 caracteres.';
-    }
-    if (!consent) {
-      errs.consent = 'Confirmación: marca la casilla para indicar que son datos de prueba.';
-    }
+  useEffect(() => {
+    if (errors && Object.keys(errors).length) summaryRef.current?.focus();
+  }, [errors]);
 
-    setErrors(errs);
-    if (Object.keys(errs).length > 0) {
-      setTimeout(() => {
-        summaryRef.current?.focus();
-      }, 50);
-      return false;
+  useEffect(() => {
+    if (focusOnChange.current) {
+      focusOnChange.current = false;
+      (guided ? stepRef : introRef).current?.focus();
     }
-    return true;
-  };
+  }, [guided, step, savedId]);
 
-  const handleStartReview = (e: React.FormEvent) => {
-    e.preventDefault();
-    setServerError(null);
+  useEffect(() => {
+    if (savedId) resultRef.current?.focus();
+  }, [savedId]);
 
-    if (!validate()) return;
-    setShowReviewDialog(true);
-    setTimeout(() => {
-      editBtnRef.current?.focus();
-    }, 50);
-  };
+  function change(field: Field, value: string | boolean) {
+    setForm(previous => ({ ...previous, [field]: value }));
+  }
 
-  const handleConfirmSubmit = async () => {
+  function chooseMode(useGuide: boolean) {
+    if (guided === useGuide) return;
+    setErrors({});
+    focusOnChange.current = true;
+    setGuided(useGuide);
+  }
+
+  function move(direction: -1 | 1) {
+    const next = step + direction;
+    if (next < 0 || next >= steps.length) return;
+    if (direction === 1) {
+      const allErrors = validate(form);
+      const stepErrors: Errors = {};
+      for (const field of currentStep.fields) {
+        if (allErrors[field]) stepErrors[field] = allErrors[field];
+      }
+      if (Object.keys(stepErrors).length) {
+        setErrors(stepErrors);
+        return;
+      }
+    }
+    setErrors({});
+    focusOnChange.current = true;
+    setStep(next);
+  }
+
+  function startReview(event: React.FormEvent) {
+    event.preventDefault();
+    if (guided && !lastStep) {
+      move(1);
+      return;
+    }
+    const allErrors = validate(form);
+    if (Object.keys(allErrors).length) {
+      if (guided) setStep(steps.findIndex(item => item.fields.some(field => allErrors[field])));
+      setErrors(allErrors);
+      return;
+    }
+    setErrors({});
+    setServerError('');
+    reviewRef.current?.showModal();
+    editRef.current?.focus();
+  }
+
+  async function confirm() {
+    if (inFlight.current) return;
+    inFlight.current = true;
     setIsSubmitting(true);
-    setServerError(null);
-
+    setServerError('');
     try {
-      const res = await createContact({
-        name,
-        email,
-        phone,
-        topic,
-        message,
-        consent,
-      });
-      setShowReviewDialog(false);
-      setSuccessResult(res);
-      // Reset form
-      setName('');
-      setEmail('');
-      setPhone('');
-      setMessage('');
-      setConsent(false);
-      setErrors({});
-    } catch (err: any) {
-      setServerError(
-        err?.message || 'Ocurrió un error al registrar la consulta.'
-      );
+      const snapshot = JSON.stringify(form);
+      if (attempt.current?.snapshot !== snapshot) {
+        attempt.current = { snapshot, id: newContactReference() };
+      }
+      const result = await createContact(form, attempt.current.id);
+      reviewRef.current?.close();
+      setSavedId(result.id);
+    } catch {
+      setServerError('No se recibió confirmación. Tus datos siguen disponibles para reintentar.');
     } finally {
+      inFlight.current = false;
       setIsSubmitting(false);
     }
-  };
+  }
 
-  const handleReset = () => {
-    setSuccessResult(null);
-    setServerError(null);
-    setErrors({});
-    setShowReviewDialog(false);
-  };
+  function reset() {
+    setForm({ ...emptyForm, topic: topics.includes(topicParam) ? topicParam : '' });
+    setStep(0);
+    setSavedId('');
+    attempt.current = undefined;
+    focusOnChange.current = true;
+  }
 
-  const errorEntries = Object.entries(errors);
+  function endSwipe(event: React.PointerEvent) {
+    const start = swipe.current;
+    swipe.current = undefined;
+    if (!start || start.id !== event.pointerId) return;
+    const dx = event.clientX - start.x;
+    const dy = event.clientY - start.y;
+    if (Math.abs(dx) >= 48 && Math.abs(dx) > Math.abs(dy) * 1.5) move(dx < 0 ? 1 : -1);
+  }
+
+  function renderField(field: Field) {
+    const id = fieldIds[field];
+    const error = errors[field];
+    const hint = field === 'message' ? 'messageHelp' : '';
+    const describedBy = [hint, error ? id + 'Err' : ''].filter(Boolean).join(' ') || undefined;
+    const attributes = { id, 'aria-invalid': Boolean(error), 'aria-describedby': describedBy };
+    const correction = error && <span className="a11y-error" id={id + 'Err'}>{error}</span>;
+
+    if (field === 'consent') {
+      return (
+        <div key={field} className="field full">
+          <div className="checkfield">
+            <input {...attributes} type="checkbox" required checked={form.consent} onChange={e => change(field, e.target.checked)} />
+            <label htmlFor={id}>
+              Entiendo que son datos de prueba y que la consulta se guarda en el entorno académico. *
+            </label>
+          </div>
+          {correction}
+        </div>
+      );
+    }
+    if (field === 'message') {
+      return (
+        <div key={field} className="field full">
+          <label htmlFor={id}>Tu consulta *</label>
+          <textarea {...attributes} required minLength={12} maxLength={1000} value={form[field]} onChange={e => change(field, e.target.value)} />
+          <span className="help" id="messageHelp">Entre 12 y 1000 caracteres. Usa información ficticia.</span>
+          {correction}
+        </div>
+      );
+    }
+    if (field === 'topic') {
+      return (
+        <div key={field} className="field">
+          <label htmlFor={id}>Motivo de consulta *</label>
+          <select {...attributes} required value={form[field]} onChange={e => change(field, e.target.value)}>
+            <option value="">Selecciona un motivo</option>
+            {topics.map(topic => <option key={topic}>{topic}</option>)}
+          </select>
+          {correction}
+        </div>
+      );
+    }
+
+    const configs = {
+      name: { label: 'Nombre completo *', type: 'text', autoComplete: 'name', maxLength: 80 },
+      email: { label: 'Correo electrónico *', type: 'email', autoComplete: 'email', maxLength: 120 },
+      phone: { label: 'Teléfono (opcional)', type: 'tel', autoComplete: 'tel', maxLength: 14 },
+    };
+    const { label, ...config } = configs[field];
+    return (
+      <div key={field} className="field">
+        <label htmlFor={id}>{label}</label>
+        <input {...attributes} {...config} required={field !== 'phone'} value={form[field]} onChange={e => change(field, e.target.value)} />
+        {correction}
+      </div>
+    );
+  }
 
   return (
     <>
       <section className="pageHero">
         <div className="container">
-          <div className="breadcrumb">
-            <Link to="/">Inicio</Link> / Contacto
-          </div>
-          <h1>Conversemos</h1>
+          <div className="breadcrumb"><Link to="/">Inicio</Link> / Contacto</div>
+          <h1 ref={h1Ref} tabIndex={-1}>Conversemos</h1>
           <p className="lead">
-            Encuentra el canal adecuado para conocer la propuesta educativa o
-            resolver tus dudas.
+            Encuentra el canal adecuado para conocer la propuesta educativa o resolver tus dudas.
           </p>
         </div>
       </section>
@@ -151,242 +252,75 @@ export const Contacto: React.FC = () => {
           <article className="panel">
             <div className="eyebrow">Información para familias</div>
             <h2>¿Cómo podemos orientarte?</h2>
-            <p>
-              Completa tu consulta con datos de prueba. Recibirás un código de
-              seguimiento y podrás verla en la intranet de administración.
-            </p>
+            <p>Usa datos ficticios. La consulta se registra en el piloto académico.</p>
 
-            {successResult ? (
-              <div
-                className="a11y-status"
-                role="status"
-                aria-live="polite"
-                style={{ marginTop: '24px' }}
-              >
-                <strong>Tu consulta quedó registrada.</strong>
-                <p>
-                  Código de seguimiento: <b>{successResult.id}</b>. Está
-                  disponible en la bandeja de Consultas del administrador. No se
-                  ha enviado ningún mensaje al colegio.
-                </p>
-                <button
-                  type="button"
-                  className="btn secondary"
-                  onClick={handleReset}
-                  style={{ marginTop: '16px' }}
-                >
-                  Registrar otra consulta
-                </button>
-              </div>
+            {savedId ? (
+              <>
+                <div className="a11y-status" role="status" tabIndex={-1} ref={resultRef}>
+                  <strong>Tu consulta quedó registrada.</strong>
+                  <p>Código de seguimiento: <b>{savedId}</b>.</p>
+                  <p>{isSupabaseConfigured ? 'La consulta se guardó en la bandeja del piloto.' : 'La consulta se guardó en este navegador.'}</p>
+                </div>
+                <button type="button" className="btn secondary" onClick={reset}>Registrar otra consulta</button>
+              </>
             ) : (
-              <form
-                onSubmit={handleStartReview}
-                noValidate
-                aria-describedby="contactSteps"
-              >
-                <p className="a11y-help" id="contactSteps">
-                  Paso 1 de 2. Completa los campos marcados con asterisco (*).
-                  Después podrás revisar y confirmar tu consulta. Usa datos
-                  ficticios.
-                </p>
-
-                {errorEntries.length > 0 && (
-                  <div
-                    className="a11y-summary"
-                    tabIndex={-1}
-                    ref={summaryRef}
-                    role="alert"
-                    aria-labelledby="summaryTitle"
-                  >
-                    <h3 id="summaryTitle" style={{ margin: '0 0 8px 0' }}>
-                      Revisa {errorEntries.length}{' '}
-                      {errorEntries.length === 1 ? 'campo' : 'campos'} antes de
-                      continuar
-                    </h3>
-                    <p>Corrige los datos indicados y vuelve a registrar la consulta.</p>
-                    <ul>
-                      {errorEntries.map(([fieldId, errMsg]) => (
-                        <li key={fieldId}>
-                          <a
-                            href={`#${fieldId}`}
-                            onClick={(e) => {
-                              e.preventDefault();
-                              const el = document.getElementById(fieldId);
-                              el?.focus();
-                            }}
-                          >
-                            {errMsg}
-                          </a>
-                        </li>
-                      ))}
-                    </ul>
+              <>
+                <section className="contact-mode" aria-labelledby="contact-mode-title">
+                  <h2 id="contact-mode-title">¿Cómo prefieres hacer la consulta?</h2>
+                  <div className="contact-actions" role="group" aria-label="Formatos de consulta">
+                    <button type="button" aria-pressed={guided} onClick={() => chooseMode(true)}>Consulta guiada</button>
+                    <button type="button" aria-pressed={!guided} onClick={() => chooseMode(false)}>Formulario completo</button>
                   </div>
-                )}
+                </section>
 
-                <div className="formGrid">
-                  {/* NOMBRE */}
-                  <div className="field">
-                    <label htmlFor="name">Nombre completo *</label>
-                    <input
-                      id="name"
-                      type="text"
-                      autoComplete="name"
-                      maxLength={80}
-                      required
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      className={errors.name ? 'invalid' : ''}
-                      aria-invalid={Boolean(errors.name)}
-                      aria-describedby={errors.name ? 'nameErr' : undefined}
-                    />
-                    {errors.name && (
-                      <span className="a11y-error" id="nameErr">
-                        {errors.name}
-                      </span>
-                    )}
-                  </div>
-
-                  {/* EMAIL */}
-                  <div className="field">
-                    <label htmlFor="email">Correo electrónico *</label>
-                    <input
-                      id="email"
-                      type="email"
-                      autoComplete="email"
-                      maxLength={120}
-                      required
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      className={errors.email ? 'invalid' : ''}
-                      aria-invalid={Boolean(errors.email)}
-                      aria-describedby={errors.email ? 'emailErr' : undefined}
-                    />
-                    {errors.email && (
-                      <span className="a11y-error" id="emailErr">
-                        {errors.email}
-                      </span>
-                    )}
-                  </div>
-
-                  {/* TELEFONO */}
-                  <div className="field">
-                    <label htmlFor="phone">Teléfono (opcional)</label>
-                    <input
-                      id="phone"
-                      type="tel"
-                      autoComplete="tel"
-                      maxLength={14}
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                      className={errors.phone ? 'invalid' : ''}
-                      aria-invalid={Boolean(errors.phone)}
-                      aria-describedby={errors.phone ? 'phoneErr' : undefined}
-                    />
-                    {errors.phone && (
-                      <span className="a11y-error" id="phoneErr">
-                        {errors.phone}
-                      </span>
-                    )}
-                  </div>
-
-                  {/* MOTIVO */}
-                  <div className="field">
-                    <label htmlFor="topic">Motivo de consulta *</label>
-                    <select
-                      id="topic"
-                      required
-                      value={topic}
-                      onChange={(e) => setTopic(e.target.value)}
-                      className={errors.topic ? 'invalid' : ''}
-                      aria-invalid={Boolean(errors.topic)}
-                      aria-describedby={errors.topic ? 'topicErr' : undefined}
-                    >
-                      <option value="">Selecciona un motivo</option>
-                      {[
-                        'Inicial',
-                        'Primaria',
-                        'Secundaria',
-                        'Información institucional',
-                        'Otro',
-                      ].map((t) => (
-                        <option key={t} value={t}>
-                          {t}
-                        </option>
-                      ))}
-                    </select>
-                    {errors.topic && (
-                      <span className="a11y-error" id="topicErr">
-                        {errors.topic}
-                      </span>
-                    )}
-                  </div>
-
-                  {/* MENSAJE */}
-                  <div className="field full">
-                    <label htmlFor="message">Tu consulta *</label>
-                    <textarea
-                      id="message"
-                      required
-                      minLength={12}
-                      maxLength={1000}
-                      placeholder="Cuéntanos qué información necesitas"
-                      value={message}
-                      onChange={(e) => setMessage(e.target.value)}
-                      className={errors.message ? 'invalid' : ''}
-                      aria-invalid={Boolean(errors.message)}
-                      aria-describedby={`messageHelp ${errors.message ? 'messageErr' : ''}`.trim()}
-                    ></textarea>
-                    <span className="help" id="messageHelp">
-                      Entre 12 y 1000 caracteres. Usa información ficticia.
-                    </span>
-                    {errors.message && (
-                      <span className="a11y-error" id="messageErr">
-                        {errors.message}
-                      </span>
-                    )}
-                  </div>
-
-                  {/* CONSENT CHECKBOX */}
-                  <div className="field full checkfield">
-                    <input
-                      id="terms"
-                      type="checkbox"
-                      required
-                      checked={consent}
-                      onChange={(e) => setConsent(e.target.checked)}
-                      aria-invalid={Boolean(errors.consent)}
-                      aria-describedby={errors.consent ? 'termsErr' : undefined}
-                    />
-                    <label htmlFor="terms">
-                      Entiendo que mis datos de prueba se guardarán en este
-                      entorno académico. Esta consulta no se envía al colegio. *
-                    </label>
-                  </div>
-                  {errors.consent && (
-                    <span className="a11y-error full" id="termsErr">
-                      {errors.consent}
-                    </span>
+                <form onSubmit={startReview} noValidate aria-describedby="contactSteps">
+                  <p className="a11y-help" id="contactSteps" tabIndex={-1} ref={introRef}>
+                    Los campos con asterisco son obligatorios. Podrás revisar los datos antes de registrar la consulta.
+                  </p>
+                  {errorEntries.length > 0 && (
+                    <div className="a11y-summary" tabIndex={-1} ref={summaryRef} role="alert" aria-labelledby="summaryTitle">
+                      <h3 id="summaryTitle">
+                        Revisa {errorEntries.length} {errorEntries.length === 1 ? 'campo' : 'campos'} antes de continuar
+                      </h3>
+                      <ul>
+                        {errorEntries.map(([id, message]) => (
+                          <li key={id}>
+                            <a href={'#' + id} onClick={event => {
+                              event.preventDefault();
+                              document.getElementById(id || '')?.focus();
+                            }}>{message}</a>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
                   )}
-
-                  {serverError && (
-                    <div className="a11y-summary full" role="alert">
-                      {serverError}
+                  {guided && (
+                    <div className="contact-progress"
+                      onPointerDown={event => {
+                        if (event.pointerType === 'touch' && event.isPrimary) {
+                          swipe.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
+                        }
+                      }}
+                      onPointerCancel={() => { swipe.current = undefined; }}
+                      onPointerUp={endSwipe}>
+                      <p id="contact-progress-label">Paso {step + 1} de {steps.length}</p>
+                      <h3 id="contact-step-title" ref={stepRef} tabIndex={-1}>{currentStep.title}</h3>
+                      <p className="contact-swipe-hint">Puedes deslizar aquí o usar los botones después de los campos.</p>
                     </div>
                   )}
 
-                  <div className="full">
-                    <button
-                      ref={submitBtnRef}
-                      className="btn"
-                      type="submit"
-                    >
-                      Revisar consulta (Paso 1 de 2) →
-                    </button>
+                  <div className={guided ? 'formGrid contact-guided-grid' : 'formGrid'}>
+                    {visibleFields.map(renderField)}
                   </div>
-                </div>
-              </form>
+                  <div className="contact-actions contact-step-actions">
+                    {guided && step > 0 && <button type="button" onClick={() => move(-1)}>Atrás</button>}
+                    <button className="btn" type="submit">{guided && !lastStep ? 'Continuar' : 'Revisar consulta'}</button>
+                  </div>
+                </form>
+              </>
             )}
           </article>
+
 
           <aside>
             <div className="eyebrow">Visítanos</div>
@@ -437,71 +371,43 @@ export const Contacto: React.FC = () => {
         </div>
       </section>
 
-      {/* DIÁLOGO ACCESIBLE DE REVISIÓN Y CONFIRMACIÓN (PASO 2 DE 2) */}
-      {showReviewDialog && (
-        <dialog
-          className="a11y-review"
-          open
-          aria-labelledby="reviewTitle"
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') {
-              setShowReviewDialog(false);
-              submitBtnRef.current?.focus();
-            }
-          }}
-        >
-          <h2 id="reviewTitle">Revisa tu consulta</h2>
-          <p>
-            Paso 2 de 2. Confirma los datos ficticios antes de registrarlos. La
-            consulta se guarda en el entorno de demostración.
-          </p>
-          <dl>
-            <dt>Nombre:</dt>
-            <dd>{name}</dd>
-            <dt>Correo:</dt>
-            <dd>{email}</dd>
-            {phone && (
-              <>
-                <dt>Teléfono:</dt>
-                <dd>{phone}</dd>
-              </>
-            )}
-            <dt>Motivo:</dt>
-            <dd>{topic}</dd>
-            <dt>Consulta:</dt>
-            <dd>{message}</dd>
-          </dl>
 
-          {serverError && (
-            <div className="a11y-error" role="alert" style={{ marginBottom: '14px' }}>
-              {serverError}
-            </div>
-          )}
-
-          <div className="actions">
-            <button
-              ref={reviewBtnRef}
-              type="button"
-              className="primary"
-              disabled={isSubmitting}
-              onClick={handleConfirmSubmit}
-            >
-              {isSubmitting ? 'Registrando…' : 'Confirmar registro'}
-            </button>
-            <button
-              ref={editBtnRef}
-              type="button"
-              disabled={isSubmitting}
-              onClick={() => {
-                setShowReviewDialog(false);
-                submitBtnRef.current?.focus();
-              }}
-            >
-              Volver a editar
-            </button>
-          </div>
-        </dialog>
-      )}
+      <dialog
+        className="a11y-review"
+        ref={reviewRef}
+        aria-labelledby="reviewTitle"
+        onCancel={event => { if (inFlight.current) event.preventDefault(); }}
+        onKeyDown={event => {
+          if (event.key === 'Tab' &&
+            ((event.shiftKey && event.target === confirmRef.current) ||
+             (!event.shiftKey && event.target === editRef.current))) {
+            event.preventDefault();
+            (event.shiftKey ? editRef : confirmRef).current?.focus();
+          }
+        }}
+      >
+        <h2 id="reviewTitle">Revisa tu consulta</h2>
+        <p>Verifica los datos ficticios antes de registrar la consulta.</p>
+        <dl>
+          <dt>Motivo</dt><dd>{form.topic}</dd>
+          <dt>Consulta</dt><dd>{form.message}</dd>
+          <dt>Nombre</dt><dd>{form.name}</dd>
+          <dt>Correo</dt><dd>{form.email}</dd>
+          <dt>Teléfono</dt><dd>{form.phone || 'Sin indicar'}</dd>
+        </dl>
+        <p role="status">{isSubmitting ? 'Registrando la consulta. Espera la confirmación.' : ''}</p>
+        {serverError && <p className="a11y-error" role="alert">{serverError}</p>}
+        <div className="actions">
+          <button type="button" className="primary" ref={confirmRef} aria-disabled={isSubmitting} onClick={confirm}>
+            Confirmar registro
+          </button>
+          <button type="button" ref={editRef} aria-disabled={isSubmitting} onClick={() => {
+            if (!inFlight.current) reviewRef.current?.close();
+          }}>
+            Volver a editar
+          </button>
+        </div>
+      </dialog>
     </>
   );
 };

@@ -730,6 +730,11 @@ export async function updateContactStatus(id: string, status: 'Pendiente' | 'Ate
   await addAudit(user.username, 'Estado de consulta actualizado', id);
 }
 
+export function newContactReference(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(8));
+  return 'SM-' + Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('').toUpperCase();
+}
+
 export async function createContact(data: {
   name: string;
   email: string;
@@ -737,7 +742,7 @@ export async function createContact(data: {
   topic: string;
   message: string;
   consent: boolean;
-}): Promise<{ id: string }> {
+}, id = newContactReference()): Promise<{ id: string }> {
   if (!data.consent) {
     throw new Error('Confirma el uso de datos de demostración.');
   }
@@ -751,7 +756,6 @@ export async function createContact(data: {
     throw new Error('La consulta debe tener entre 12 y 1000 caracteres.');
   }
 
-  const id = 'SM-' + Math.random().toString(36).substring(2, 6).toUpperCase();
   const contactItem: Contact = {
     id,
     name: data.name.trim(),
@@ -764,11 +768,16 @@ export async function createContact(data: {
   };
 
   if (isSupabaseConfigured && supabase) {
-    const { error } = await supabase.from('contacts').insert(contactItem);
+    const { error } = await supabase.from('contacts').upsert(contactItem, {
+      onConflict: 'id',
+      ignoreDuplicates: true,
+    });
     if (error) throw new Error(error.message);
   } else {
     const list = getLocal<Contact[]>(STORAGE_KEYS.CONTACTS, initialContacts);
-    setLocal(STORAGE_KEYS.CONTACTS, [contactItem, ...list]);
+    if (!list.some(contact => contact.id === id)) {
+      localStorage.setItem(STORAGE_KEYS.CONTACTS, JSON.stringify([contactItem, ...list]));
+    }
   }
 
   return { id };
