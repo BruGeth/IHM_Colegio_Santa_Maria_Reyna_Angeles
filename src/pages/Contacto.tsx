@@ -237,7 +237,7 @@ export const Contacto: React.FC = () => {
 
   return (
     <>
-      <section className="pageHero">
+      <section className="pageHero contact-hero">
         <div className="container">
           <div className="breadcrumb"><Link to="/">Inicio</Link> / Contacto</div>
           <h1 ref={h1Ref} tabIndex={-1}>Conversemos</h1>
@@ -247,12 +247,11 @@ export const Contacto: React.FC = () => {
         </div>
       </section>
 
-      <section className="section">
-        <div className="container formWrap">
-          <article className="panel">
-            <div className="eyebrow">Información para familias</div>
-            <h2>¿Cómo podemos orientarte?</h2>
-            <p>Usa datos ficticios. La consulta se registra en el piloto académico.</p>
+      <section className="section contact-section">
+        <div className="container formWrap contact-layout">
+          <article className="panel contact-panel">
+            <h2 id="consulta" className="contact-title" tabIndex={-1}>Consulta de demostración</h2>
+            <p className="contact-note">Usa datos ficticios. El registro queda en el piloto académico.</p>
 
             {savedId ? (
               <>
@@ -266,7 +265,7 @@ export const Contacto: React.FC = () => {
             ) : (
               <>
                 <section className="contact-mode" aria-labelledby="contact-mode-title">
-                  <h2 id="contact-mode-title">¿Cómo prefieres hacer la consulta?</h2>
+                  <h3 id="contact-mode-title">Formato de consulta</h3>
                   <div className="contact-actions" role="group" aria-label="Formatos de consulta">
                     <button type="button" aria-pressed={guided} onClick={() => chooseMode(true)}>Consulta guiada</button>
                     <button type="button" aria-pressed={!guided} onClick={() => chooseMode(false)}>Formulario completo</button>
@@ -275,7 +274,7 @@ export const Contacto: React.FC = () => {
 
                 <form onSubmit={startReview} noValidate aria-describedby="contactSteps">
                   <p className="a11y-help" id="contactSteps" tabIndex={-1} ref={introRef}>
-                    Los campos con asterisco son obligatorios. Podrás revisar los datos antes de registrar la consulta.
+                    Los campos con asterisco son obligatorios.
                   </p>
                   {errorEntries.length > 0 && (
                     <div className="a11y-summary" tabIndex={-1} ref={summaryRef} role="alert" aria-labelledby="summaryTitle">
@@ -305,7 +304,7 @@ export const Contacto: React.FC = () => {
                       onPointerUp={endSwipe}>
                       <p id="contact-progress-label">Paso {step + 1} de {steps.length}</p>
                       <h3 id="contact-step-title" ref={stepRef} tabIndex={-1}>{currentStep.title}</h3>
-                      <p className="contact-swipe-hint">Puedes deslizar aquí o usar los botones después de los campos.</p>
+                      <p className="contact-swipe-hint">Desliza aquí o usa los botones del formulario.</p>
                     </div>
                   )}
 

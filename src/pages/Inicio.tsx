@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { levels, galleryData } from '../services/mockData';
+import { Icon } from '../intranet/Icons';
 
 export const Inicio: React.FC = () => {
   useEffect(() => {
@@ -18,28 +19,19 @@ export const Inicio: React.FC = () => {
             <div className="eyebrow">Santa María · La Perla, Callao</div>
             <h1>
               Aprendemos hoy.
-              <br />
-              <em>
-                Crecemos para
-                <br />
-                la vida.
-              </em>
+              <em>Crecemos para la vida.</em>
             </h1>
             <p className="lead">
-              Una educación que une conocimiento, valores y acompañamiento.
-              Descubre la propuesta de Santa María Reyna de los Ángeles para
-              cada etapa escolar.
+              Conoce la propuesta educativa de Inicial, Primaria y Secundaria
+              y resuelve tus dudas sobre el colegio.
             </p>
             <div className="actions">
-              <Link to="/institucion" className="btn">
-                Conoce nuestro colegio →
-              </Link>
-              <Link to="/contacto" className="btn secondary">
+              <Link to="/contacto" className="btn">
                 Solicitar información
               </Link>
-            </div>
-            <div className="heroMeta">
-              Inicial, Primaria y Secundaria · Una misma comunidad
+              <Link to="/institucion" className="btn secondary">
+                Conoce nuestro colegio
+              </Link>
             </div>
           </div>
 
@@ -50,44 +42,37 @@ export const Inicio: React.FC = () => {
               fetchPriority="high"
             />
             <figcaption className="photoCaption">
-              <strong>Una comunidad que aprende junta.</strong>
-              <span>Fotografía del archivo público del colegio</span>
+              Fotografía del archivo público del colegio
             </figcaption>
           </figure>
         </div>
       </section>
 
       {/* QUICKBAR */}
-      <section className="quickbar">
+      <nav className="quickbar" aria-label="Accesos rápidos">
         <div className="container quickgrid">
-          <Link to="/institucion">
-            <span className="quickicon" aria-hidden="true">
-              ⌂
-            </span>
+          <Link to="/#niveles">
+            <span className="quickicon"><Icon name="courses" /></span>
             <span>
-              <strong>Conoce Santa María</strong>
-              <small>Identidad y propuesta educativa</small>
+              <strong>Niveles educativos</strong>
+              <small>Inicial, Primaria y Secundaria</small>
             </span>
             <span className="quickarrow" aria-hidden="true">
               ↗
             </span>
           </Link>
-          <Link to="/contacto">
-            <span className="quickicon" aria-hidden="true">
-              ✉
-            </span>
+          <Link to="/contacto?modo=guiado#consulta">
+            <span className="quickicon"><Icon name="contact" /></span>
             <span>
-              <strong>Información para familias</strong>
-              <small>Da el siguiente paso con nosotros</small>
+              <strong>Consulta guiada</strong>
+              <small>Envía tu consulta paso a paso</small>
             </span>
             <span className="quickarrow" aria-hidden="true">
               ↗
             </span>
           </Link>
           <Link to="/intranet">
-            <span className="quickicon" aria-hidden="true">
-              ▦
-            </span>
+            <span className="quickicon"><Icon name="calendar" /></span>
             <span>
               <strong>Intranet académica</strong>
               <small>Cursos, actividades y calificaciones</small>
@@ -97,15 +82,14 @@ export const Inicio: React.FC = () => {
             </span>
           </Link>
         </div>
-      </section>
+      </nav>
 
       {/* NIVELES */}
       <section className="section">
         <div className="container">
           <div className="sectionHead">
             <div>
-              <div className="eyebrow">Cada etapa tiene su propio camino</div>
-              <h2>Un lugar para aprender y crecer</h2>
+              <h2 id="niveles" tabIndex={-1}>Niveles educativos</h2>
               <p className="sectionIntro">
                 Acompañamos el desarrollo personal y el aprendizaje desde los
                 primeros descubrimientos hasta los nuevos desafíos.

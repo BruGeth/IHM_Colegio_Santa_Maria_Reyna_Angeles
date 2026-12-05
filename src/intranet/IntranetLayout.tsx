@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   AppState,
@@ -10,6 +10,7 @@ import { Login } from './Login';
 import { Icon } from './Icons';
 import { Toast } from '../components/Toast';
 import { ReadingPreferences } from '../components/ReadingPreferences';
+import { isSupabaseConfigured } from '../lib/supabase';
 
 // Views
 import { DashboardView } from './views/DashboardView';
@@ -27,6 +28,8 @@ export const IntranetLayout: React.FC = () => {
   const [appState, setAppState] = useState<AppState | null>(null);
   const [loading, setLoading] = useState(true);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const sidebarToggleRef = useRef<HTMLButtonElement>(null);
+  const sidebarCloseRef = useRef<HTMLButtonElement>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [toastIsError, setToastIsError] = useState(false);
   const [initialOpenTaskId, setInitialOpenTaskId] = useState<string | null>(
@@ -62,6 +65,15 @@ export const IntranetLayout: React.FC = () => {
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  useEffect(() => {
+    if (isSidebarOpen) sidebarCloseRef.current?.focus();
+  }, [isSidebarOpen]);
+
+  const closeSidebar = () => {
+    setIsSidebarOpen(false);
+    sidebarToggleRef.current?.focus();
+  };
 
   const handleLoginSuccess = () => {
     setCurrentUser(getCurrentUser());
@@ -148,19 +160,27 @@ export const IntranetLayout: React.FC = () => {
       <aside
         id="sidebar"
         className={`sidebar ${isSidebarOpen ? 'open' : ''}`}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape' && isSidebarOpen) closeSidebar();
+        }}
       >
-        <Link to="/" className="brand">
-          <img
-            src="/assets/logo.png"
-            width="43"
-            height="47"
-            alt="Escudo Santa María"
-          />
-          <span>
-            <b>Santa María</b>
-            <small>Reyna de los Ángeles</small>
-          </span>
-        </Link>
+        <div className="sidebar-top">
+          <Link to="/" className="brand">
+            <img
+              src="/assets/logo.png"
+              width="43"
+              height="47"
+              alt="Escudo Santa María"
+            />
+            <span>
+              <b>Santa María</b>
+              <small>Reyna de los Ángeles</small>
+            </span>
+          </Link>
+          <button type="button" className="sidebar-close" ref={sidebarCloseRef} onClick={closeSidebar} aria-label="Cerrar menú de intranet">
+            <Icon name="close" />
+          </button>
+        </div>
         <p className="sideLabel">
           {isAdmin ? 'GESTIÓN ACADÉMICA' : 'MI ESPACIO ESCOLAR'}
         </p>
@@ -188,27 +208,30 @@ export const IntranetLayout: React.FC = () => {
       </aside>
 
       {/* WORKSPACE */}
+      {isSidebarOpen && <button type="button" className="sidebar-scrim" tabIndex={-1} onClick={closeSidebar} aria-label="Cerrar navegación" />}
       <div className="workspace">
-        <ReadingPreferences />
         <header className="topbar">
           <div className="topbarLeft">
             <button
-              className="menuToggle"
+              className="menuToggle intranet-menu-toggle"
               id="sidebarToggle"
-              aria-label="Abrir menú de intranet"
+              ref={sidebarToggleRef}
+              type="button"
+              aria-label={isSidebarOpen ? 'Cerrar menú de intranet' : 'Abrir menú de intranet'}
               aria-expanded={isSidebarOpen}
               aria-controls="sidebar"
               onClick={() => setIsSidebarOpen((prev) => !prev)}
             >
-              ☰
+              <Icon name="menu" />
             </button>
             <span className="yearBadge">
-              Año académico 2026 <span aria-hidden="true">/</span>{' '}
               {isAdmin ? 'Coordinación' : appState.classroom || 'Aula'}
+              <small>Año académico 2026</small>
             </span>
           </div>
 
           <div className="userMenu">
+            <ReadingPreferences />
             <span className="avatar" aria-hidden="true">
               {initials}
             </span>
@@ -222,9 +245,10 @@ export const IntranetLayout: React.FC = () => {
               id="logout"
               className="logout"
               type="button"
+              aria-label="Cerrar sesión"
               onClick={handleLogout}
             >
-              Cerrar sesión
+              Salir
             </button>
           </div>
         </header>
@@ -294,7 +318,7 @@ export const IntranetLayout: React.FC = () => {
 
           <footer className="pageFooter">
             <span>Santa María · Proyecto académico independiente</span>
-            <span>Datos ficticios · Sincronizado con Supabase / Store</span>
+            <span>{isSupabaseConfigured ? 'Datos de demostración en Supabase' : 'Datos de demostración en este navegador'}</span>
           </footer>
         </main>
       </div>

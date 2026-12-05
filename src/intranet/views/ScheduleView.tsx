@@ -5,6 +5,15 @@ import {
   removeSchedule,
 } from '../../services/dataService';
 import { Modal } from '../../components/Modal';
+import { ScheduleBlock } from '../../types';
+
+const days = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes'];
+const shortDays = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie'];
+
+function initialDay() {
+  const weekday = new Date().getDay();
+  return weekday >= 1 && weekday <= 5 ? weekday - 1 : 0;
+}
 
 interface ScheduleViewProps {
   state: AppState;
@@ -25,6 +34,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
 
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [blockToDelete, setBlockToDelete] = useState<number | null>(null);
+  const [activeDay, setActiveDay] = useState(initialDay);
 
   // Form states
   const [course, setCourse] = useState(
@@ -36,8 +46,6 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
   const [room, setRoom] = useState('Aula 5A');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-
-  const days = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes'];
 
   // Enrolled courses for selected classroom
   const enrolledCourses = state.courses
@@ -53,6 +61,29 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
   const hours = [
     ...new Set(classroomSchedule.map((s) => `${s.start}|${s.end}`)),
   ].sort();
+  const dayBlocks = classroomSchedule
+    .filter((block) => block.day === activeDay)
+    .sort((a, b) => a.start.localeCompare(b.start) || a.end.localeCompare(b.end));
+
+  const renderClass = (block: ScheduleBlock) => {
+    const course = state.courses.find((item) => item.id === block.course);
+    return (
+      <div className={`classBlock ${course?.color || 'blue'}`}>
+        <b>{course?.name || block.course}</b>
+        {course?.teacher && <small>{course.teacher}</small>}
+        <small>{block.room}</small>
+        {isAdmin && (
+          <button
+            type="button"
+            className="textbtn danger schedule-remove"
+            onClick={() => setBlockToDelete(block.id)}
+          >
+            Eliminar bloque
+          </button>
+        )}
+      </div>
+    );
+  };
 
   const handleOpenAdd = () => {
     const defaultCourse = state.courses.find(
@@ -106,11 +137,8 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
     <>
       <div className="viewHead">
         <div>
-          <div className="eyebrow">
-            {isAdmin ? 'Coordinación académica' : 'Mi espacio escolar'}
-          </div>
           <h1 id="viewTitle">Horario semanal</h1>
-          <p>Consulta los bloques de clase registrados para cada día.</p>
+          <p>{selectedClassroom} · Lunes a viernes</p>
         </div>
         {isAdmin && (
           <button type="button" className="btn" onClick={handleOpenAdd}>
@@ -119,7 +147,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
         )}
       </div>
 
-      <section className="panel">
+      <section className="panel schedule-panel" aria-labelledby="viewTitle">
         {isAdmin && (
           <div className="toolbar">
             <label htmlFor="scheduleClass">Aula</label>
@@ -137,13 +165,37 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
           </div>
         )}
 
-        <div className="tablewrap">
+        {!!hours.length && <div className="schedule-day-view">
+          <div className="schedule-days" role="group" aria-label="Día del horario">
+            {days.map((label, i) => (
+              <button key={label} type="button" aria-label={label} aria-pressed={activeDay === i}
+                onClick={() => setActiveDay(i)}>
+                {shortDays[i]}
+              </button>
+            ))}
+          </div>
+          <section className="schedule-day" aria-labelledby="schedule-day-title" aria-live="polite">
+            <h2 id="schedule-day-title">{days[activeDay]}</h2>
+            {dayBlocks.length > 0 ? (
+              <ul className="schedule-agenda">
+                {dayBlocks.map((block) => (
+                  <li key={block.id}>
+                    <span className="schedule-hours">{block.start} a {block.end}</span>
+                    {renderClass(block)}
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="schedule-empty">No hay clases registradas para este día.</p>}
+          </section>
+        </div>}
+
+        {!!hours.length && <div className="tablewrap schedule-table-view">
           <table className="schedule">
             <thead>
               <tr>
-                <th className="timecol">Horario</th>
+                <th className="timecol" scope="col">Hora</th>
                 {days.map((d) => (
-                  <th key={d}>{d}</th>
+                  <th key={d} scope="col">{d}</th>
                 ))}
               </tr>
             </thead>
@@ -167,31 +219,9 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                       return (
                         <td key={dayIdx}>
                           {blocks.length ? (
-                            blocks.map((s) => {
-                              const c = state.courses.find(
-                                (item) => item.id === s.course
-                              );
-                              return (
-                                <div
-                                  key={s.id}
-                                  className={`classBlock ${c?.color || 'blue'}`}
-                                >
-                                  <b>{c?.name || s.course}</b>
-                                  <small>{c?.teacher}</small>
-                                  <small>{s.room}</small>
-                                  {isAdmin && (
-                                    <button
-                                      type="button"
-                                      className="textbtn danger"
-                                      onClick={() => setBlockToDelete(s.id)}
-                                      style={{ marginTop: '5px' }}
-                                    >
-                                      Eliminar bloque
-                                    </button>
-                                  )}
-                                </div>
-                              );
-                            })
+                            blocks.map((block) => (
+                              <div key={block.id}>{renderClass(block)}</div>
+                            ))
                           ) : (
                             <span className="hint">—</span>
                           )}
@@ -203,7 +233,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
               })}
             </tbody>
           </table>
-        </div>
+        </div>}
 
         {!hours.length && (
           <div className="empty" style={{ marginTop: '20px' }}>
@@ -211,9 +241,6 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
           </div>
         )}
 
-        <p className="hint sectionGap">
-          Horario de demostración. Los espacios sin clase aparecen con un guion.
-        </p>
       </section>
 
       {/* MODAL AGREGAR BLOQUE */}

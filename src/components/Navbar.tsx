@@ -1,8 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { NavLink, Link, useLocation } from 'react-router-dom';
+import { ReadingPreferences } from './ReadingPreferences';
 
 export const Navbar: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
+  const toggleRef = useRef<HTMLButtonElement>(null);
   const location = useLocation();
 
   useEffect(() => {
@@ -17,20 +19,12 @@ export const Navbar: React.FC = () => {
         Saltar al contenido
       </a>
 
-      <div className="topline">
-        <div className="container">
-          <span>La Perla, Callao · Educación con valores</span>
-          <a
-            href="https://www.santamra.edu.pe/"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Sitio oficial del colegio ↗
-          </a>
-        </div>
-      </div>
-
-      <header className="sitehead">
+      <header className="sitehead" onKeyDown={(event) => {
+        if (event.key === 'Escape' && isOpen) {
+          setIsOpen(false);
+          toggleRef.current?.focus();
+        }
+      }}>
         <div className="container headinner">
           <Link to="/" className="brand">
             <img
@@ -47,13 +41,18 @@ export const Navbar: React.FC = () => {
 
           <button
             id="menuToggle"
-            className="menuToggle"
+            className="menuToggle portal-menu-toggle"
+            ref={toggleRef}
+            type="button"
             aria-expanded={isOpen}
             aria-controls="siteNav"
             onClick={toggleMenu}
-            aria-label="Abrir o cerrar menú de navegación"
+            aria-label={isOpen ? 'Cerrar menú principal' : 'Abrir menú principal'}
           >
-            ☰ <span>Menú</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+              <path d={isOpen ? 'M6 6l12 12M18 6L6 18' : 'M4 6h16M4 12h16M4 18h16'} strokeLinecap="round" />
+            </svg>
+            <span>Menú</span>
           </button>
 
           <nav
@@ -103,10 +102,9 @@ export const Navbar: React.FC = () => {
             >
               Contacto
             </NavLink>
-            <Link to="/intranet" className="navcta">
-              Intranet ↗
-            </Link>
+            <Link to="/intranet" className="navcta">Intranet</Link>
           </nav>
+          <ReadingPreferences />
         </div>
       </header>
     </>

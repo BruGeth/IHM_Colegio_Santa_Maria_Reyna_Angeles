@@ -49,6 +49,9 @@ export const Footer: React.FC = () => {
           >
             Consultar canales oficiales ↗
           </a>
+          <a href="https://www.santamra.edu.pe/" target="_blank" rel="noopener noreferrer">
+            Sitio oficial del colegio ↗
+          </a>
         </div>
       </div>
 

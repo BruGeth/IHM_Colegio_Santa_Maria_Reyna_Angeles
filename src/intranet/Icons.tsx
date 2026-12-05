@@ -11,6 +11,8 @@ const paths: Record<string, string> = {
     'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M2 21v-2a7 7 0 0 1 14 0v2M17 4a4 4 0 0 1 0 7M20 21v-2a7 7 0 0 0-3-5',
   contact: 'M3 5h18v14H3zM3 6l9 7 9-7',
   arrow: 'M5 12h14M13 6l6 6-6 6',
+  menu: 'M4 6h16M4 12h16M4 18h16',
+  close: 'M6 6l12 12M18 6L6 18',
   check: 'M5 12l4 4L19 6',
 };
 

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 
 export const ReadingPreferences: React.FC = () => {
@@ -11,6 +11,7 @@ export const ReadingPreferences: React.FC = () => {
   });
 
   const [statusMessage, setStatusMessage] = useState<string>('');
+  const triggerRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     document.documentElement.dataset.contrast = contrast;
@@ -39,28 +40,34 @@ export const ReadingPreferences: React.FC = () => {
   };
 
   return (
-    <fieldset className="reading-prefs" id="readingPrefs">
-      <legend>Preferencias de lectura</legend>
-      <button
-        type="button"
-        id="contrastPreference"
-        aria-pressed={contrast === 'high'}
-        onClick={toggleContrast}
-      >
-        Alto contraste
-      </button>
-      <button
-        type="button"
-        id="textPreference"
-        aria-pressed={textSize === 'large'}
-        onClick={toggleTextSize}
-      >
-        Texto ampliado
-      </button>
-      <Link to="/accesibilidad">Declaración de accesibilidad</Link>
-      <span id="preferenceStatus" role="status" aria-live="polite">
-        {statusMessage}
-      </span>
-    </fieldset>
+    <details className="reading-controls" id="readingPrefs"
+      onKeyDown={(event) => {
+        if (event.key === 'Escape' && event.currentTarget.open) {
+          event.stopPropagation();
+          event.currentTarget.open = false;
+          triggerRef.current?.focus();
+        }
+      }}
+    >
+      <summary ref={triggerRef} className="reading-trigger" aria-label="Preferencias de lectura" title="Preferencias de lectura">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
+          <path d="M3 17l4.5-10L12 17M5 13h5m5 4v-6m-3 3h6" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+        <span>Lectura</span>
+      </summary>
+      <fieldset className="reading-options">
+        <legend>Preferencias de lectura</legend>
+        <button type="button" id="contrastPreference" aria-pressed={contrast === 'high'} onClick={toggleContrast}>
+          Alto contraste
+        </button>
+        <button type="button" id="textPreference" aria-pressed={textSize === 'large'} onClick={toggleTextSize}>
+          Texto ampliado
+        </button>
+        <Link to="/accesibilidad" onClick={(event) => event.currentTarget.closest('details')?.removeAttribute('open')}>
+          Declaración de accesibilidad
+        </Link>
+        <span id="preferenceStatus" role="status" aria-live="polite">{statusMessage}</span>
+      </fieldset>
+    </details>
   );
 };

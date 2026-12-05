@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { login } from '../services/dataService';
 import { User } from '../types';
+import { ReadingPreferences } from '../components/ReadingPreferences';
 
 interface LoginProps {
   onSuccess: (user: User) => void;
@@ -55,15 +56,11 @@ export const Login: React.FC<LoginProps> = ({ onSuccess }) => {
             <small>Reyna de los Ángeles</small>
           </span>
         </Link>
-        <div className="eyebrow">Tu comunidad, siempre cerca</div>
-        <h1>
-          Todo tu mundo escolar,
-          <br />
-          en un solo lugar.
-        </h1>
-        <p>
-          Organiza tu semana, sigue tus avances y mantente conectado con lo que
-          sucede en tu aula.
+        <p className="login-pitch">
+          Tu espacio escolar
+        </p>
+        <p className="login-context">
+          Consulta tu horario, tus cursos y las actividades de tu aula.
         </p>
         <img
           className="loginPhoto"
@@ -78,8 +75,10 @@ export const Login: React.FC<LoginProps> = ({ onSuccess }) => {
       {/* LOGIN FORM AREA */}
       <section className="loginFormArea">
         <div className="loginPanel">
-          <div className="eyebrow">Intranet académica</div>
-          <h2>Bienvenido de nuevo</h2>
+          <div className="login-panel-head">
+            <h1>Iniciar sesión</h1>
+            <ReadingPreferences />
+          </div>
           <p className="hint">
             Ingresa con una cuenta de demostración para acceder a tu espacio.
           </p>
@@ -120,6 +119,7 @@ export const Login: React.FC<LoginProps> = ({ onSuccess }) => {
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
+                  aria-controls="password"
                   aria-label={
                     showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'
                   }
@@ -130,19 +130,19 @@ export const Login: React.FC<LoginProps> = ({ onSuccess }) => {
             </div>
 
             {error && (
-              <div className="formerror" role="alert">
+              <div className="formerror" role="alert" id="loginError">
                 {error}
               </div>
             )}
 
             <button className="btn" type="submit" disabled={loading}>
-              {loading ? 'Ingresando…' : 'Iniciar sesión →'}
+              {loading ? 'Ingresando…' : 'Iniciar sesión'}
             </button>
           </form>
 
           {/* DEMO ACCOUNTS */}
           <details className="demoAccounts" open>
-            <summary>Cuentas para explorar el proyecto</summary>
+            <summary>Cuentas de demostración</summary>
             <div className="demoRow">
               <span>
                 <b>Estudiante · Ana Torres</b>

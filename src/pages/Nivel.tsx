@@ -49,7 +49,7 @@ export const Nivel: React.FC<NivelProps> = ({ levelKey }) => {
                 Consultar por {level.name} →
               </Link>
               <Link
-                to={`/contacto?motivo=${encodeURIComponent(level.name)}&modo=guiado`}
+                to={`/contacto?motivo=${encodeURIComponent(level.name)}&modo=guiado#consulta`}
                 className="guided-contact-link"
               >
                 Iniciar consulta guiada
