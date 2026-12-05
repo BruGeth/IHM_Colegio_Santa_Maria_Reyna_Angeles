@@ -51,18 +51,29 @@
   min-height: 44px;
   font-size: 1rem;
 }
-.contact-panel .checkfield label {
-  display: inline-flex;
-  align-items: center;
+.contact-panel .checkfield {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: .65rem;
   min-height: 44px;
+  padding-block: .45rem;
+  line-height: 1.5;
+  font-weight: 400;
+  cursor: pointer;
 }
+.checkfield input[type="checkbox"] {
+  inline-size: 1.15rem;
+  block-size: 1.15rem;
+  margin: .08em 0 0;
+  accent-color: var(--wine);
+  cursor: pointer;
+}
+html[data-contrast="high"] .checkfield input[type="checkbox"] { accent-color: #ffe66d; }
 .contact-step-actions { margin-block: 1rem; }
 .contact-step-actions .full { display: flex; max-width: 100%; }
-.contact-step-actions .btn, .contact-guided-grid :is(input, select, textarea) { min-height: 44px; }
-.contact-guided-grid .field { min-width: 0; }
-.contact-guided-grid .checkfield { align-items: start; }
-.contact-guided-grid .checkfield input { min-height: 0; }
-.checkfield .a11y-error { grid-column: 1 / -1; flex-basis: 100%; }
+.contact-step-actions .btn { min-height: 44px; }
+.contact-panel .field { min-width: 0; }
 .guided-contact-link {
   display: inline-flex;
   align-items: center;

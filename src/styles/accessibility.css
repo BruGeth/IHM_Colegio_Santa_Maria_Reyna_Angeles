@@ -3,7 +3,7 @@ html{scroll-padding-top:8rem}body{overflow-wrap:anywhere}
 .breadcrumb a,.source a{text-decoration:underline!important;text-underline-offset:3px}
 button,input,select,textarea{font-family:inherit}
 a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--a11y-focus)!important;outline-offset:3px!important;box-shadow:0 0 0 6px #fff!important;scroll-margin:8rem 1rem}
-.field input,.field select,.field textarea,.loginform input,.loginForm input,input:not([type=checkbox]):not([type=radio]),textarea,select{border:2px solid var(--a11y-line)!important}
+.field input:not([type=checkbox]),.field select,.field textarea,.loginform input,.loginForm input,input:not([type=checkbox]):not([type=radio]),textarea,select{border:2px solid var(--a11y-line)!important}
 [aria-invalid=true]{border:2px solid var(--a11y-error)!important}
 .bullet>b{color:#77511b!important}
 button,.btn,.filter,.close,.sitehead nav a,summary{min-height:44px}

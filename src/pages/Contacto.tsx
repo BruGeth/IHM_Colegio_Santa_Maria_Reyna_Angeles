@@ -187,12 +187,10 @@ export const Contacto: React.FC = () => {
     if (field === 'consent') {
       return (
         <div key={field} className="field full">
-          <div className="checkfield">
+          <label className="checkfield" htmlFor={id}>
             <input {...attributes} type="checkbox" required checked={form.consent} onChange={e => change(field, e.target.checked)} />
-            <label htmlFor={id}>
-              Entiendo que son datos de prueba y que la consulta se guarda en el entorno académico. *
-            </label>
-          </div>
+            <span>Entiendo que son datos de prueba y que la consulta se guarda en el entorno académico. *</span>
+          </label>
           {correction}
         </div>
       );
