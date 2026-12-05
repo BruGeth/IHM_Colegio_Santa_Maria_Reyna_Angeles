@@ -74,6 +74,7 @@ html[data-contrast="high"] :is(.contact-mode, .contact-progress) {
 html[data-contrast="high"] .breadcrumb { color: #fff !important; }
 
 @media (max-width: 680px) {
+  .contact-step-actions { padding-right: 64px; }
   .contact-step-actions > * { flex: 1 1 8rem; }
   .contact-step-actions .btn { width: 100%; justify-content: center; }
   .contact-actions > button { flex: 1 1 8rem; }

@@ -505,3 +505,17 @@ html[data-contrast="high"] body .navItem.active span {
   background: #ffe66d !important;
   color: #000000 !important;
 }
+
+@media (max-width: 680px) {
+  .a11y-fab {
+    right: 12px;
+    bottom: 12px;
+    width: 48px;
+    height: 48px;
+    min-width: 48px;
+    min-height: 48px;
+  }
+  .sitefooter {
+    padding-bottom: 76px;
+  }
+}

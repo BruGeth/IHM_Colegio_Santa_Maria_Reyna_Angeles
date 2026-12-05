@@ -190,7 +190,7 @@ export const Contacto: React.FC = () => {
           <div className="checkfield">
             <input {...attributes} type="checkbox" required checked={form.consent} onChange={e => change(field, e.target.checked)} />
             <label htmlFor={id}>
-              Entiendo que son datos de prueba y que la consulta se guarda en el entorno académico. *
+              {'Entiendo que son datos de prueba y que la consulta se guarda en el entorno académico.\u00A0*'}
             </label>
           </div>
           {correction}
@@ -200,7 +200,7 @@ export const Contacto: React.FC = () => {
     if (field === 'message') {
       return (
         <div key={field} className="field full">
-          <label htmlFor={id}>Tu consulta *</label>
+          <label htmlFor={id}>{'Tu consulta\u00A0*'}</label>
           <textarea {...attributes} required minLength={12} maxLength={1000} value={form[field]} onChange={e => change(field, e.target.value)} />
           <span className="help" id="messageHelp">Entre 12 y 1000 caracteres. Usa información ficticia.</span>
           {correction}
@@ -210,7 +210,7 @@ export const Contacto: React.FC = () => {
     if (field === 'topic') {
       return (
         <div key={field} className="field">
-          <label htmlFor={id}>Motivo de consulta *</label>
+          <label htmlFor={id}>{'Motivo de consulta\u00A0*'}</label>
           <select {...attributes} required value={form[field]} onChange={e => change(field, e.target.value)}>
             <option value="">Selecciona un motivo</option>
             {topics.map(topic => <option key={topic}>{topic}</option>)}
@@ -221,8 +221,8 @@ export const Contacto: React.FC = () => {
     }
 
     const configs = {
-      name: { label: 'Nombre completo *', type: 'text', autoComplete: 'name', maxLength: 80 },
-      email: { label: 'Correo electrónico *', type: 'email', autoComplete: 'email', maxLength: 120 },
+      name: { label: 'Nombre completo\u00A0*', type: 'text', autoComplete: 'name', maxLength: 80 },
+      email: { label: 'Correo electrónico\u00A0*', type: 'email', autoComplete: 'email', maxLength: 120 },
       phone: { label: 'Teléfono (opcional)', type: 'tel', autoComplete: 'tel', maxLength: 14 },
     };
     const { label, ...config } = configs[field];
@@ -273,27 +273,45 @@ export const Contacto: React.FC = () => {
                   </div>
                 </section>
 
+                <p className="a11y-help" id="contactSteps" tabIndex={-1} ref={introRef}>
+                  Los campos con asterisco son obligatorios. Podrás revisar los datos antes de registrar la consulta.
+                </p>
+                {errorEntries.length > 0 && (
+                  <div
+                    className="a11y-summary"
+                    tabIndex={-1}
+                    ref={summaryRef}
+                    role="alert"
+                    aria-labelledby="summaryTitle"
+                    onKeyDown={event => {
+                      if (event.key === 'Enter') {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        const targetId =
+                          event.target instanceof HTMLAnchorElement
+                            ? event.target.getAttribute('href')?.replace(/^#/, '')
+                            : errorEntries[0]?.[0];
+                        if (targetId) document.getElementById(targetId)?.focus();
+                      }
+                    }}
+                  >
+                    <h3 id="summaryTitle">
+                      Revisa {errorEntries.length} {errorEntries.length === 1 ? 'campo' : 'campos'} antes de continuar
+                    </h3>
+                    <ul>
+                      {errorEntries.map(([id, message]) => (
+                        <li key={id}>
+                          <a href={'#' + id} onClick={event => {
+                            event.preventDefault();
+                            document.getElementById(id || '')?.focus();
+                          }}>{message}</a>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
                 <form onSubmit={startReview} noValidate aria-describedby="contactSteps">
-                  <p className="a11y-help" id="contactSteps" tabIndex={-1} ref={introRef}>
-                    Los campos con asterisco son obligatorios. Podrás revisar los datos antes de registrar la consulta.
-                  </p>
-                  {errorEntries.length > 0 && (
-                    <div className="a11y-summary" tabIndex={-1} ref={summaryRef} role="alert" aria-labelledby="summaryTitle">
-                      <h3 id="summaryTitle">
-                        Revisa {errorEntries.length} {errorEntries.length === 1 ? 'campo' : 'campos'} antes de continuar
-                      </h3>
-                      <ul>
-                        {errorEntries.map(([id, message]) => (
-                          <li key={id}>
-                            <a href={'#' + id} onClick={event => {
-                              event.preventDefault();
-                              document.getElementById(id || '')?.focus();
-                            }}>{message}</a>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
                   {guided && (
                     <div className="contact-progress"
                       onPointerDown={event => {
